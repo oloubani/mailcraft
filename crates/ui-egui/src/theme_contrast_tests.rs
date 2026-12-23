@@ -62,6 +62,9 @@ const PAIRS: &[Pair] = &[
     ("text_dim on row_shade", |t| t.text_dim, |t| t.row_shade(), TEXT),
     ("accent_text on row_shade", |t| t.accent_text, |t| t.row_shade(), TEXT),
     ("overdue on row_shade", |t| t.overdue, |t| t.row_shade(), TEXT),
+    // A group heading's words and arrow on its band.
+    ("text on group_band", |t| t.text, |t| t.group_band(false), TEXT),
+    ("text on group_band under the pointer", |t| t.text, |t| t.group_band(true), TEXT),
     ("icon on ribbon", |t| t.icon, |t| t.ribbon, GRAPHIC),
     ("input_border on surface", |t| t.input_border, |t| t.surface, GRAPHIC),
     ("red on surface", |t| t.red, |t| t.surface, TEXT),
@@ -180,6 +183,17 @@ fn token_pairs_meet_their_contrast() {
         wrong.extend(wrong_pairs(&mode, &t, high));
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// A group heading's band is told apart from the list, further than a shaded row is, and a little
+/// more under the pointer, in every theme.
+#[test]
+fn a_group_heading_stands_out_from_the_rows() {
+    for (mode, t, _) in every_theme() {
+        let from_list = |c| ratio(c, t.surface);
+        assert!(from_list(t.group_band(false)) > from_list(t.row_shade()) * 1.05, "{mode}: the band beside a shaded row");
+        assert!(from_list(t.group_band(true)) > from_list(t.group_band(false)) * 1.03, "{mode}: the band under the pointer");
+    }
 }
 
 /// A custom accent colour that already meets the contrast bound is kept as it is: the fit clamps
