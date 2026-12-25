@@ -327,8 +327,17 @@ fn a_list_rows_text_reads_on_whatever_is_under_it() {
     let mut wrong = Vec::new();
     for (mode, t, high) in &themes {
         let need = if *high { STRONG } else { TEXT };
-        for (shaded, flagged, selected, hovered) in row_unders() {
-            let under = t.list_row_layers(shaded, flagged, selected, hovered).under();
+        let plain = row_unders().into_iter().map(|(shaded, flagged, selected, hovered)| {
+            (
+                format!("shaded {shaded} flagged {flagged} selected {selected:?} hovered {hovered}"),
+                t.list_row_layers(shaded, flagged, selected, hovered),
+            )
+        });
+        // The message being read, standing out from its conversation.
+        let read = [(false, false), (false, true), (true, false), (true, true)]
+            .map(|(shaded, flagged)| (format!("shaded {shaded} flagged {flagged} read"), t.list_read_row_layers(shaded, flagged)));
+        for (how, layers) in plain.chain(read) {
+            let under = layers.under();
             let inks = [
                 ("text", t.text),
                 ("text_dim", t.text_dim),
@@ -339,8 +348,29 @@ fn a_list_rows_text_reads_on_whatever_is_under_it() {
             for (name, ink) in inks {
                 let r = ratio(ink, under);
                 if r < need {
-                    wrong.push(format!("{mode}: {name} shaded {shaded} flagged {flagged} selected {selected:?} hovered {hovered}: {r:.2}"));
+                    wrong.push(format!("{mode}: {name} {how}: {r:.2}"));
                 }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The message being read stands out from the rest of its conversation in every theme: its fill is
+/// a clear step from theirs, further from the list than theirs is, and its accent edge is seen on it.
+#[test]
+fn the_message_being_read_stands_out_from_its_conversation() {
+    let mut wrong = Vec::new();
+    for (mode, t, _) in every_theme() {
+        for flagged in [false, true] {
+            let (read, beside) = (t.list_read_row_layers(false, flagged).under(), t.list_row_layers(false, flagged, Some(true), false).under());
+            if ratio(read, beside) < 1.1 || ratio(read, t.surface) <= ratio(beside, t.surface) || ratio(t.selection_edge, read) < GRAPHIC {
+                wrong.push(format!(
+                    "{mode}, flagged {flagged}: {:.3} from the rest, {:.2} from the list, its edge {:.2}",
+                    ratio(read, beside),
+                    ratio(read, t.surface),
+                    ratio(t.selection_edge, read)
+                ));
             }
         }
     }

@@ -616,6 +616,15 @@ impl Tokens {
         }
     }
 
+    /// The layers of the message in the reading pane, in the list under its conversation while all
+    /// of that is drawn selected: a selected row's, its fill a clear step towards the accent so
+    /// that it stands out from the messages beside it.
+    pub fn list_read_row_layers(&self, shaded: bool, flagged: bool) -> RowLayers {
+        let layers = self.list_row_layers(shaded, flagged, Some(true), false);
+        let fill = accent::stronger_selection(self);
+        RowLayers { selection: Some(if flagged { fill.gamma_multiply(LIST_FLAGGED_SELECTION) } else { fill }), ..layers }
+    }
+
     /// The strength with which a mailbox colour tints an event block over `surface`.
     pub fn data_soft(&self, hovered: bool) -> f32 {
         if hovered { self.data_soft + 0.08 } else { self.data_soft }

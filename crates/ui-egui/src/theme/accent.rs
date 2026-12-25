@@ -278,6 +278,19 @@ fn bg_for(bg: Color32, fgs: &[Color32], min: f32, toward: Color32) -> Color32 {
     lerp_lin(bg, toward, t)
 }
 
+/// How far the selection's fill goes towards the accent for the one selected row that stands out
+/// ([`Tokens::list_read_row_layers`]).
+const STRONGER_SELECTION: f32 = 0.18;
+
+/// The selection's fill a step towards the accent, as far as the window's plain and dim text keep
+/// their contrast on it (7:1 in high contrast, 4.5:1 otherwise) and the accent of the row's edge
+/// its own (3:1).
+pub(crate) fn stronger_selection(t: &Tokens) -> Color32 {
+    let min = if t.high_contrast { 7.0 } else { 4.5 };
+    let fill = bg_for(lerp_lin(t.selection, t.accent, STRONGER_SELECTION), &[t.text, t.text_dim], min, t.selection);
+    bg_for(fill, &[t.accent], 3.0, t.selection)
+}
+
 /// The ink of a custom accent, worked out from its colour against the palette it will sit on
 /// (`base`, already dark or light and high contrast or not): the accent is fitted to the sheets,
 /// the ink on it is the opposite extreme, and the washes are mixes of the sheet and the accent,
